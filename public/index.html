@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpitShake Studio — Two-Party Meeting Plugin Live Demo</title>
+  <link rel="stylesheet" href="/css/studio.css" />
+</head>
+<body>
+  <header class="studio-header">
+    <div class="hero-title">
+      <h1>💧🤝 SpitShake — Virtual Meeting Plugin Studio</h1>
+      <p>Most humans are fundamentally honest. Talk openly, spit in your digital palm, hold it out, and seal what you just agreed to.</p>
+    </div>
+    <div class="header-actions">
+      <a id="openSoloTabBtn" class="pill-btn" href="/plugin?room=studio-call&userId=jordan&name=Jordan%20Vance" target="_blank" rel="noopener">
+        ↗ Pop Out Party B Tab
+      </a>
+      <button id="sdkModalBtn" class="pill-btn accent" type="button">
+        ⚡ Zoom / Meet / Discord Embed Guide
+      </button>
+    </div>
+  </header>
+
+  <!-- 1-Click Conversation Scenarios -->
+  <div class="scenario-bar">
+    <span class="scenario-label">Load Sample Call Banter:</span>
+    <button class="scenario-chip" data-scenario="design" type="button">
+      🎨 Website Redesign ($4,500 · Dec 15)
+    </button>
+    <button class="scenario-chip" data-scenario="guitar" type="button">
+      🎸 '78 Telecaster Sale ($1,850 · Saturday)
+    </button>
+    <button class="scenario-chip" data-scenario="equity" type="button">
+      🚀 Weekend Prototype Split (60/40 · 2 Weeks)
+    </button>
+    <button class="scenario-chip" data-scenario="sublease" type="button">
+      🔑 Summer Sublease ($1,400/mo · May 1)
+    </button>
+    <button id="clearRoomBtn" class="scenario-chip danger" type="button">
+      🧹 Clear Chat Buffer
+    </button>
+  </div>
+
+  <!-- Host Meeting postMessage Event Toast -->
+  <div id="hostToast" class="host-toast">
+    <span id="hostToastText"></span>
+    <a id="hostReceiptLink" class="pill-btn accent" href="#" target="_blank" rel="noopener">Open Printable Receipt ↗</a>
+  </div>
+
+  <!-- Two-Party Side-by-Side Meeting Side Panels -->
+  <main class="split-grid">
+    <section class="participant-station">
+      <div class="station-header">
+        <span class="cam-badge"><span class="live-dot"></span> Maya Lin — Meeting Side-Panel</span>
+        <span class="station-role">Party A · Independent Designer</span>
+      </div>
+      <iframe
+        id="partyAIframe"
+        class="plugin-iframe"
+        src="/plugin?room=studio-call&userId=maya&name=Maya%20Lin&role=Designer"
+        title="Maya Lin SpitShake Plugin"
+      ></iframe>
+    </section>
+
+    <section class="participant-station">
+      <div class="station-header">
+        <span class="cam-badge"><span class="live-dot"></span> Jordan Vance — Meeting Side-Panel</span>
+        <span class="station-role">Party B · Counterparty</span>
+      </div>
+      <iframe
+        id="partyBIframe"
+        class="plugin-iframe"
+        src="/plugin?room=studio-call&userId=jordan&name=Jordan%20Vance&role=Founder"
+        title="Jordan Vance SpitShake Plugin"
+      ></iframe>
+    </section>
+  </main>
+
+  <!-- Embed & Manifests Modal -->
+  <div id="sdkBackdrop" class="sdk-modal-backdrop">
+    <div class="sdk-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:18px;">Embed SpitShake in Any Virtual Meeting App</h2>
+        <button id="closeSdkBtn" class="pill-btn" type="button">✕ Close</button>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted-light);line-height:1.5;">
+        The exact widget running in both panels above (<code>/plugin</code>) auto-detects <strong>Zoom Apps SDK</strong>,
+        <strong>Google Meet Add-ons SDK</strong>, <strong>Discord Embedded Activities</strong>, or any web video/chat host via <code>postMessage</code>.
+      </p>
+
+      <h3 style="font-size:13px;text-transform:uppercase;color:#fde68a;">1. Drop-in Web / WebRTC Meeting Iframe</h3>
+      <pre>&lt;iframe
+  src="http://localhost:3847/plugin?room=call-942&amp;userId=u1&amp;name=Maya"
+  width="380"
+  height="680"
+&gt;&lt;/iframe&gt;</pre>
+
+      <h3 style="font-size:13px;text-transform:uppercase;color:#fde68a;">2. Stream Live Voice Captions or Chat from Host App</h3>
+      <pre>// Forward live speech-to-text captions or meeting chat into SpitShake:
+pluginIframe.contentWindow.postMessage({
+  type: 'spitshake:host-utterance',
+  senderId: 'u1',
+  senderName: 'Maya',
+  text: "I'll deliver the Figma files by Friday for $4,500 flat."
+}, '*');
+
+// Listen for completed mutual spit-shakes:
+window.addEventListener('message', (e) =&gt; {
+  if (e.data?.type === 'spitshake:deal-sealed') {
+    console.log('SHA-256 Verified Deal Card:', e.data.deal);
+  }
+});</pre>
+
+      <h3 style="font-size:13px;text-transform:uppercase;color:#fde68a;">3. Included Native Platform Manifests</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+        <a class="pill-btn" href="/manifests/zoom-app-manifest.json" target="_blank">📄 zoom-app-manifest.json</a>
+        <a class="pill-btn" href="/manifests/google-meet-addon-manifest.json" target="_blank">📄 google-meet-addon-manifest.json</a>
+        <a class="pill-btn" href="/manifests/discord-activity-manifest.json" target="_blank">📄 discord-activity-manifest.json</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/studio.js"></script>
+</body>
+</html>

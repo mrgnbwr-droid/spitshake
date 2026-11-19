@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpitShake — Honest Meeting Handshake Plugin</title>
+  <link rel="stylesheet" href="/css/plugin.css" />
+</head>
+<body>
+  <main class="plugin-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span>💧🤝 SpitShake</span>
+        <span id="platformBadge" class="platform-pill">Plugin</span>
+      </div>
+      <div class="top-actions">
+        <button id="muteBtn" class="icon-btn" type="button" title="Toggle Tactile Sound Effects">
+          🔊
+        </button>
+        <button id="ledgerBtn" class="icon-btn" type="button" title="Open Local Deal Ledger">
+          📜 Ledger <span id="ledgerCount">(0)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Identity & Room Row -->
+    <div class="identity-bar">
+      <div class="name-edit">
+        <span>You:</span>
+        <input id="nameInput" class="name-input" type="text" maxlength="28" aria-label="Your display name" />
+      </div>
+      <div>Room: <strong id="roomLabel">demo-call</strong></div>
+    </div>
+
+    <!-- Live Counterparty Notification -->
+    <div id="counterpartyBanner" class="alert-banner" role="status" aria-live="polite">
+      <span id="bannerText">Counterparty is holding out a prepped palm!</span>
+      <span id="bannerTimer">15s</span>
+    </div>
+
+    <!-- Interactive SVG Digital Hand Stage -->
+    <section class="ritual-stage" aria-label="Digital Spit-Shake Stage">
+      <div class="stage-party-tag them">
+        <span class="party-pill">👤 <span id="themName">Waiting for counterparty…</span></span>
+        <span id="themStatusChip" class="status-chip">Resting</span>
+      </div>
+
+      <div id="centerStatusPill" class="center-status-pill">
+        Spit in your palm to start a shake
+      </div>
+
+      <svg class="stage-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+        <!-- Subtle Center Handshake Target Ring -->
+        <circle cx="200" cy="150" r="52" fill="none" stroke="#dfd7c5" stroke-width="1.5" stroke-dasharray="5 5" />
+        <circle cx="200" cy="150" r="30" fill="rgba(13,122,111,0.04)" />
+
+        <!-- Counterparty's Open Palm (Top, reaching downward) -->
+        <g id="themHandGroup" class="hand-group">
+          <!-- Forearm / Cuff -->
+          <rect x="174" y="-22" width="52" height="58" rx="12" fill="#334e58" stroke="#1d1b18" stroke-width="2.5" />
+          <!-- Open Palm & Fingers facing viewer -->
+          <path d="M168,32
+                   C164,58 158,72 146,84
+                   C139,91 146,101 155,96
+                   L169,84
+                   L169,118 C169,126 179,126 180,118 L182,88
+                   L186,125 C186,134 197,134 198,125 L199,89
+                   L204,123 C205,131 215,131 215,122 L214,88
+                   L220,114 C222,121 231,119 230,111 L226,76
+                   C228,60 227,44 224,32 Z"
+                fill="var(--skin-them)" stroke="var(--skin-them-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+          <!-- Palm Creases -->
+          <path d="M176,62 Q200,72 218,60" fill="none" stroke="var(--skin-them-stroke)" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
+          <path d="M180,74 Q198,80 214,73" fill="none" stroke="var(--skin-them-stroke)" stroke-width="1.4" stroke-linecap="round" opacity="0.45" />
+
+          <!-- Glistening Spit Droplets on Counterparty Palm -->
+          <g id="themDroplets" class="palm-droplets">
+            <circle cx="197" cy="68" r="13" fill="rgba(34,166,179,0.18)" />
+            <circle cx="194" cy="66" r="5" fill="#22a6b3" />
+            <circle cx="205" cy="72" r="3.5" fill="#38c6d4" />
+            <circle cx="188" cy="75" r="2.6" fill="#22a6b3" />
+            <circle cx="192" cy="64" r="1.6" fill="#ffffff" />
+          </g>
+        </g>
+
+        <!-- Your Open Palm (Bottom, reaching upward) -->
+        <g id="youHandGroup" class="hand-group" title="Click to spit in palm or hold out hand">
+          <!-- Open Palm & Fingers reaching upward -->
+          <path d="M172,268
+                   C169,252 168,236 171,218
+                   L167,185 C166,177 175,175 177,182 L183,208
+                   L182,175 C182,166 192,166 193,174 L197,207
+                   L199,171 C200,162 211,162 211,171 L214,208
+                   L217,178 C218,170 228,170 228,178 L227,212
+                   L242,199 C250,194 257,204 250,211
+                   C238,223 232,238 228,268 Z"
+                fill="var(--skin-you)" stroke="var(--skin-you-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+          <!-- Palm Creases -->
+          <path d="M180,236 Q200,226 222,238" fill="none" stroke="var(--skin-you-stroke)" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
+          <path d="M184,224 Q202,218 218,225" fill="none" stroke="var(--skin-you-stroke)" stroke-width="1.4" stroke-linecap="round" opacity="0.45" />
+          <!-- Forearm / Cuff -->
+          <rect x="174" y="264" width="54" height="58" rx="12" fill="#0d7a6f" stroke="#1d1b18" stroke-width="2.5" />
+
+          <!-- Glistening Spit Droplets on Your Palm -->
+          <g id="youDroplets" class="palm-droplets">
+            <circle cx="201" cy="229" r="14" fill="rgba(34,166,179,0.20)" />
+            <circle cx="198" cy="227" r="5.5" fill="#22a6b3" />
+            <circle cx="209" cy="233" r="3.6" fill="#38c6d4" />
+            <circle cx="191" cy="235" r="2.8" fill="#22a6b3" />
+            <circle cx="196" cy="225" r="1.8" fill="#ffffff" />
+          </g>
+
+          <!-- Animated Spit Droplet Flight Arc -->
+          <g id="spitArc" class="spit-arc">
+            <path d="M155,250 Q175,215 198,227" fill="none" stroke="#22a6b3" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round" />
+            <circle cx="198" cy="227" r="7" fill="#22a6b3" />
+          </g>
+        </g>
+
+        <!-- Mutual Handshake Splash & Seal Burst -->
+        <g id="claspBurst" class="clasp-burst">
+          <circle cx="200" cy="148" r="42" fill="none" stroke="#0d7a6f" stroke-width="4" />
+          <circle cx="200" cy="148" r="58" fill="none" stroke="#c25e00" stroke-width="2.5" stroke-dasharray="8 6" />
+          <circle cx="152" cy="128" r="5" fill="#22a6b3" />
+          <circle cx="248" cy="124" r="5.5" fill="#22a6b3" />
+          <circle cx="146" cy="168" r="4" fill="#38c6d4" />
+          <circle cx="254" cy="170" r="4.5" fill="#38c6d4" />
+          <circle cx="200" cy="92" r="4.5" fill="#c25e00" />
+          <circle cx="200" cy="204" r="4.5" fill="#c25e00" />
+        </g>
+      </svg>
+
+      <div class="stage-party-tag you">
+        <span class="party-pill">🖐️ <span id="youStageName">You</span></span>
+        <span id="youStatusChip" class="status-chip">Dry palm</span>
+      </div>
+    </section>
+
+    <!-- Tactile Ritual Controls -->
+    <section class="controls-card" aria-label="Ritual Controls">
+      <div class="step-buttons">
+        <button id="spitBtn" class="ritual-btn btn-spit" type="button">
+          <span>💧 1. Spit in Palm</span>
+          <small id="spitSubtext">Prep your hand</small>
+        </button>
+        <button id="extendBtn" class="ritual-btn btn-extend" type="button" disabled>
+          <span>🤝 2. Hold Out Hand</span>
+          <small id="extendSubtext">Spit first to unlock</small>
+        </button>
+      </div>
+
+      <div id="countdownTrack" class="countdown-track">
+        <div id="countdownFill" class="countdown-fill"></div>
+      </div>
+
+      <div id="retractRow" class="retract-row">
+        <span id="countdownLabel">Hand outstretched — 18s remaining</span>
+        <button id="retractBtn" class="link-btn" type="button">Pull hand back</button>
+      </div>
+    </section>
+
+    <!-- Rolling Conversation Context -->
+    <section class="context-card" aria-label="Recent Conversation Window">
+      <div class="context-header">
+        <span>💬 Rolling Conversation Before Shake</span>
+        <span id="msgCountLabel">0 lines</span>
+      </div>
+      <div id="chatFeed" class="chat-feed">
+        <div class="chat-empty">Talk through what you're agreeing to — when you both spit and hold out your hands, SpitShake summarizes it.</div>
+      </div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" class="chat-input" type="text" placeholder="Say what you're shaking on…" autocomplete="off" />
+        <button class="send-btn" type="submit">Say</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Deal Card & Ledger Drawer Modal -->
+  <div id="drawerBackdrop" class="drawer-backdrop" role="dialog" aria-modal="true">
+    <div class="drawer">
+      <div class="drawer-top">
+        <span id="drawerBadge" class="seal-pill">💧🤝 Spit-Shake Sealed</span>
+        <button id="closeDrawerBtn" class="icon-btn" type="button">✕ Close</button>
+      </div>
+      <div id="drawerBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/pluginApp.js"></script>
+</body>
+</html>

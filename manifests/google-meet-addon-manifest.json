@@ -1,0 +1,19 @@
+{
+  "addOns": {
+    "common": {
+      "name": "SpitShake — Honest Handshake Deals",
+      "logoUrl": "https://spitshake.example.com/icon.png",
+      "layoutProperties": {
+        "primaryColor": "#0D7A6F",
+        "secondaryColor": "#C25E00"
+      }
+    },
+    "meet": {
+      "web": {
+        "sidePanelUri": "https://localhost:3847/plugin",
+        "mainStageUri": "https://localhost:3847/plugin",
+        "addOnOrigins": ["https://localhost:3847", "http://localhost:3847"]
+      }
+    }
+  }
+}

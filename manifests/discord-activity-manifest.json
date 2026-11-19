@@ -1,0 +1,14 @@
+{
+  "name": "SpitShake",
+  "application_type": "EMBEDDED_ACTIVITY",
+  "description": "Tactile digital spit-shake widget for voice/text channels that summarizes recent conversation into a SHA-256 deal receipt.",
+  "url_mappings": [
+    {
+      "prefix": "/",
+      "target": "localhost:3847/plugin"
+    }
+  ],
+  "supported_platforms": ["WEB", "IOS", "ANDROID"],
+  "default_orientation_lock_state": "UNLOCKED",
+  "scopes": ["identify", "rpc.activities.write"]
+}

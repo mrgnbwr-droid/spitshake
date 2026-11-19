@@ -1,0 +1,17 @@
+{
+  "name": "spitshake",
+  "version": "1.0.0",
+  "description": "Honest human-first contracting plugin for virtual chat & meeting apps (Zoom, Google Meet, Discord, Web Iframe)",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

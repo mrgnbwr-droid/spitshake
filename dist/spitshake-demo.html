@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SpitShake — Interactive Two-Party Demo & Architecture Preview</title>
+<style>
+  :root {
+    --bg-dark: #161513;
+    --panel-dark: #22201c;
+    --border-dark: #38342d;
+    --ink-light: #f6f2e8;
+    --muted-light: #a8a092;
+
+    --bg: #f8f5ec;
+    --surface: #ffffff;
+    --surface-warm: #f3ede0;
+    --ink: #1d1b18;
+    --muted: #6c665c;
+    --border: #dfd7c5;
+    --border-strong: #2b2823;
+    --teal: #0d7a6f;
+    --teal-bright: #14b8a6;
+    --teal-soft: #e0f5f1;
+    --amber: #c25e00;
+    --amber-soft: #fff2df;
+    --skin-a: #f2c6a0;
+    --skin-a-stroke: #5b3c24;
+    --skin-b: #d9a17c;
+    --skin-b-stroke: #4c301c;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg-dark);
+    color: var(--ink-light);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Studio Header */
+  .studio-header {
+    padding: 15px 24px;
+    background: var(--panel-dark);
+    border-bottom: 1px solid var(--border-dark);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--muted-light);
+  }
+  .header-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dark-btn {
+    appearance: none;
+    border: 1px solid var(--border-dark);
+    background: #2d2a25;
+    color: var(--ink-light);
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .dark-btn:hover {
+    border-color: var(--teal-bright);
+    background: #38342e;
+  }
+  .dark-btn.accent {
+    background: rgba(20, 184, 166, 0.16);
+    border-color: var(--teal-bright);
+    color: #5eead4;
+  }
+
+  /* Scenario Bar */
+  .scenario-bar {
+    padding: 10px 24px;
+    background: #1b1916;
+    border-bottom: 1px solid var(--border-dark);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .scenario-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-light);
+    margin-right: 4px;
+  }
+  .chip {
+    border: 1px solid var(--border-dark);
+    background: #27241f;
+    color: var(--ink-light);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: #f59e0b; color: #fde68a; }
+
+  /* Split Grid */
+  .split-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+    gap: 18px;
+    padding: 18px 24px 28px;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .station {
+    background: var(--panel-dark);
+    border: 1px solid var(--border-dark);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+  }
+  .station-top {
+    padding: 10px 14px;
+    background: #292621;
+    border-bottom: 1px solid var(--border-dark);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    margin-right: 6px;
+  }
+
+  /* Embedded Plugin Surface */
+  .plugin-card {
+    background: var(--bg);
+    color: var(--ink);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .p-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 11px;
+    padding: 7px 10px;
+    box-shadow: 0 3px 0 var(--border-strong);
+  }
+  .p-brand {
+    font-weight: 800;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .p-pill {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--teal-soft);
+    color: var(--teal);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 800;
+  }
+  .p-mini-btn {
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-warm);
+    color: var(--ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .alert-banner {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1.5px solid var(--amber);
+    background: var(--amber-soft);
+    color: #7c3a00;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .alert-banner.visible { display: flex; }
+
+  /* SVG Hand Stage */
+  .ritual-stage {
+    position: relative;
+    background: radial-gradient(circle at 50% 50%, #fffdf8 0%, #f1ead9 100%);
+    border: 2px solid var(--border-strong);
+    border-radius: 15px;
+    height: 270px;
+    overflow: hidden;
+    box-shadow: 0 4px 0 var(--border-strong);
+    user-select: none;
+  }
+  .stage-tag {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .stage-tag.them { top: 9px; }
+  .stage-tag.you { bottom: 9px; }
+
+  .party-pill {
+    background: rgba(255,255,255,0.92);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .status-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(29,27,24,0.08);
+    color: var(--muted);
+  }
+  .status-chip.spat { background: #dff6f8; color: #096973; }
+  .status-chip.extended { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber); }
+
+  .center-pill {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255,255,255,0.95);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .center-pill.shaking {
+    background: var(--teal);
+    color: #fff;
+    font-size: 12.5px;
+  }
+
+  .stage-svg { width: 100%; height: 100%; display: block; }
+  .hand-group { transition: transform 0.36s cubic-bezier(0.22, 1.25, 0.36, 1); }
+  .them-hand { transform: translate(0px, -42px); }
+  .them-hand.state-SPAT { transform: translate(0px, -28px); }
+  .them-hand.state-EXTENDED { transform: translate(0px, 24px); }
+  .them-hand.state-SHAKING { animation: shakeThem 0.32s ease-in-out 4; }
+
+  .you-hand { transform: translate(0px, 42px); cursor: pointer; }
+  .you-hand.state-SPAT { transform: translate(0px, 26px); }
+  .you-hand.state-EXTENDED { transform: translate(0px, -24px); }
+  .you-hand.state-SHAKING { animation: shakeYou 0.32s ease-in-out 4; }
+
+  @keyframes shakeYou {
+    0% { transform: translate(0px, -34px) rotate(0deg); }
+    35% { transform: translate(0px, -46px) rotate(-5deg); }
+    70% { transform: translate(0px, -26px) rotate(4deg); }
+    100% { transform: translate(0px, -34px) rotate(0deg); }
+  }
+  @keyframes shakeThem {
+    0% { transform: translate(0px, 34px) rotate(0deg); }
+    35% { transform: translate(0px, 22px) rotate(-5deg); }
+    70% { transform: translate(0px, 42px) rotate(4deg); }
+    100% { transform: translate(0px, 34px) rotate(0deg); }
+  }
+
+  .palm-droplets { opacity: 0; transition: opacity 0.2s ease; }
+  .palm-droplets.visible { opacity: 1; }
+  .spit-arc { opacity: 0; }
+  .spit-arc.shoot { animation: spitFlight 0.32s ease-out forwards; }
+  @keyframes spitFlight {
+    0% { opacity: 1; transform: translate(-45px, 30px) scale(0.5); }
+    80% { opacity: 1; transform: translate(0px, 0px) scale(1.15); }
+    100% { opacity: 0; transform: translate(0px, 0px) scale(1.35); }
+  }
+  .clasp-burst { opacity: 0; transform-origin: 200px 148px; }
+  .clasp-burst.boom { animation: burstPop 0.9s ease-out forwards; }
+  @keyframes burstPop {
+    0% { opacity: 0; transform: scale(0.4); }
+    25% { opacity: 1; transform: scale(1.08); }
+    100% { opacity: 0; transform: scale(1.45); }
+  }
+
+  /* Step Buttons */
+  .controls-box {
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    border-radius: 13px;
+    padding: 9px;
+    box-shadow: 0 3px 0 var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .step-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ritual-btn {
+    border: 2px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .ritual-btn small { font-size: 10.5px; font-weight: 600; opacity: 0.82; }
+  .ritual-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+  .ritual-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: translateY(2px); }
+  .btn-spit { background: #e3f7fa; color: #0a5861; }
+  .btn-extend { background: var(--teal); color: #fff; }
+  .btn-extend.waiting { background: var(--amber); }
+
+  .cd-track { height: 6px; background: var(--surface-warm); border-radius: 999px; overflow: hidden; display: none; }
+  .cd-track.active { display: block; }
+  .cd-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--amber)); transition: width 0.2s linear; }
+
+  .retract-row { display: none; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .retract-row.active { display: flex; }
+  .link-btn { background: none; border: none; color: var(--amber); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 11px; padding: 0; }
+
+  /* Chat Context */
+  .context-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 11px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chat-feed {
+    height: 105px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .chat-line { background: var(--surface-warm); border-radius: 7px; padding: 5px 8px; }
+  .chat-line strong { color: var(--teal); }
+  .chat-line.mine strong { color: var(--amber); }
+  .chat-form { display: flex; gap: 6px; }
+  .chat-input { flex: 1; border: 1.5px solid var(--border-strong); border-radius: 7px; padding: 5px 8px; font-size: 12px; background: var(--bg); }
+  .send-btn { border: 1.5px solid var(--border-strong); background: var(--ink); color: #fff; font-weight: 700; font-size: 12px; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+
+  /* Modal Overlay (Deal Card, Ledger, Dev Docs) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 14, 12, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 60;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--border-strong);
+    border-radius: 16px;
+    max-width: 640px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px 22px;
+    box-shadow: 0 12px 0 var(--border-strong);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px dashed var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .deal-summary-box {
+    background: var(--surface-warm);
+    border-left: 4px solid var(--teal);
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .mini-box { border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; font-size: 12.5px; }
+  .mini-box strong { display: block; font-size: 11.5px; color: var(--amber); margin-bottom: 3px; }
+  .hash-box {
+    margin-top: 12px;
+    background: #f3f1eb;
+    border: 1px dashed var(--border-strong);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    word-break: break-all;
+    color: var(--muted);
+  }
+  .export-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .exp-btn {
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-warm);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .exp-btn.primary { background: var(--teal); color: #fff; }
+  pre.code-block {
+    background: #1b1916;
+    color: #5eead4;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    overflow-x: auto;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<header class="studio-header">
+  <div class="hero">
+    <h1>💧🤝 SpitShake — Standalone Two-Party Demo</h1>
+    <p>Most humans are fundamentally honest. Spit in your digital palm, hold it out, and if your counterparty does the same, seal a plain-English Deal Card.</p>
+  </div>
+  <div class="header-btns">
+    <button id="muteToggleBtn" class="dark-btn" type="button">🔊 Sound On</button>
+    <button id="openLedgerBtn" class="dark-btn" type="button">📜 Deal Ledger (<span id="globalLedgerCount">0</span>)</button>
+    <button id="openArchBtn" class="dark-btn accent" type="button">👨‍💻 Developer Architecture & SDK</button>
+  </div>
+</header>
+
+<div class="scenario-bar">
+  <span class="scenario-label">Load Sample Call Banter:</span>
+  <button class="chip" data-scenario="design" type="button">🎨 Website Redesign ($4,500 · Dec 15)</button>
+  <button class="chip" data-scenario="guitar" type="button">🎸 '78 Telecaster Sale ($1,850 · Saturday)</button>
+  <button class="chip" data-scenario="equity" type="button">🚀 Prototype Equity Split (60/40 · 2 Weeks)</button>
+  <button class="chip" data-scenario="sublease" type="button">🔑 Summer Sublease ($1,400/mo · May 1)</button>
+  <button id="clearChatBtn" class="chip" type="button">🧹 Clear Chat</button>
+</div>
+
+<main id="stationsRoot" class="split-grid"></main>
+
+<div id="modalBackdrop" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span id="modalBadge" class="p-pill" style="font-size:11.5px;padding:4px 10px;">💧🤝 Spit-Shake Sealed</span>
+      <button id="closeModalBtn" class="p-mini-btn" type="button">✕ Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/**
+ * Pure-JS RFC 6234 SHA-256 so cryptographic verification works everywhere,
+ * even when double-clicked directly from a local file:// URL!
+ */
+function sha256Hex(ascii) {
+  const utf8 = new TextEncoder().encode(ascii);
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bitLen = utf8.length * 8;
+  const padLen = ((utf8.length + 9 + 63) >> 6) << 6;
+  const buf = new Uint8Array(padLen);
+  buf.set(utf8);
+  buf[utf8.length] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setUint32(padLen - 4, bitLen >>> 0, false);
+  view.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+  const W = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+  for (let off = 0; off < padLen; off += 64) {
+    for (let i = 0; i < 16; i++) W[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
+      const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
+      W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+    }
+    let [a,b,c,d,e,f,g,h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+      const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+  }
+  return H.map((n) => n.toString(16).padStart(8, '0')).join('');
+}
+
+function canonicalize(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonicalize).join(',') + ']';
+  const keys = Object.keys(value).sort();
+  return '{' + keys.filter((k) => value[k] !== undefined).map((k) => JSON.stringify(k) + ':' + canonicalize(value[k])).join(',') + '}';
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* --- Synthesized Web Audio Sound Engine --- */
+class SoundEngine {
+  constructor() { this.ctx = null; this.muted = false; }
+  _ctx() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      this.ctx = new Ctx();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  }
+  playSpit() {
+    const ctx = this._ctx(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.065);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    const n = ctx.createBufferSource(); n.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1400; flt.Q.value = 3.2;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.26, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    n.connect(flt).connect(ng).connect(ctx.destination); n.start(now);
+
+    const osc = ctx.createOscillator(); const dg = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(520, now + 0.07); osc.frequency.exponentialRampToValueAtTime(1180, now + 0.17);
+    dg.gain.setValueAtTime(0.001, now + 0.065); dg.gain.linearRampToValueAtTime(0.22, now + 0.085); dg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(dg).connect(ctx.destination); osc.start(now + 0.065); osc.stop(now + 0.23);
+  }
+  playExtend() {
+    const ctx = this._ctx(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(260, now); osc.frequency.exponentialRampToValueAtTime(392, now + 0.18);
+    g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(g).connect(ctx.destination); osc.start(now); osc.stop(now + 0.23);
+  }
+  playHandshakeSeal() {
+    const ctx = this._ctx(); if (!ctx) return;
+    const now = ctx.currentTime;
+    [0.02, 0.30, 0.58].forEach((off) => {
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(150, now + off); osc.frequency.exponentialRampToValueAtTime(56, now + off + 0.14);
+      g.gain.setValueAtTime(0.24, now + off); g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.15);
+      osc.connect(g).connect(ctx.destination); osc.start(now + off); osc.stop(now + off + 0.16);
+    });
+    const chordStart = now + 0.8;
+    [261.63, 329.63, 392.0, 493.88, 587.33].forEach((freq, idx) => {
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, chordStart + idx * 0.035);
+      g.gain.setValueAtTime(0.001, chordStart + idx * 0.035);
+      g.gain.linearRampToValueAtTime(0.08, chordStart + idx * 0.035 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0008, chordStart + 1.4);
+      osc.connect(g).connect(ctx.destination); osc.start(chordStart + idx * 0.035); osc.stop(chordStart + 1.45);
+    });
+  }
+}
+
+const sound = new SoundEngine();
+const EXTEND_TTL_MS = 18000;
+
+/* --- Plain-English Deal Summarizer --- */
+function summarizeConversation(transcript, participants, shookAt) {
+  const names = participants.map((p) => p.name);
+  const fullText = transcript.map((m) => m.text).join(' ');
+  const money = [...new Set((fullText.match(/\$\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:\/mo|\/month|\/hr|flat))?/g) || []).map((s) => s.trim()))];
+  const splits = [...new Set((fullText.match(/\b\d{1,3}\/\d{1,3}\b|\b\d{1,3}%\b/g) || []).map((s) => s.trim()))];
+  const dates = [...new Set((fullText.match(/\b(?:by\s+(?:Saturday|Friday|Monday|tomorrow)|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}|\d+\s+(?:days?|weeks?|months?)|Saturday(?:\s+at\s+\d+pm)?)\b/gi) || []).map((s) => s.trim()))];
+
+  const topics = [
+    { re: /\b(landing page|website|redesign|figma|design)\b/i, label: 'Design & Web Project' },
+    { re: /\b(telecaster|guitar|pickup|cash)\b/i, label: 'Direct Item Sale' },
+    { re: /\b(equity|prototype|mvp|split)\b/i, label: 'Prototype & Split Agreement' },
+    { re: /\b(sublease|furnished|deposit|keys)\b/i, label: 'Sublease & Handover' }
+  ];
+  let topic = 'Good-Faith Handshake Deal';
+  for (const t of topics) if (t.re.test(fullText)) { topic = t.label; break; }
+
+  const headParts = [topic];
+  if (money[0]) headParts.push(`(${money[0]})`);
+  else if (splits[0]) headParts.push(`(${splits[0]} Split)`);
+  if (dates[0]) headParts.push(`— ${dates[0]}`);
+
+  const cue = /\b(i(?:'ll| will| can)|we(?:'ll| will)|deal|works|deliver|wire|pay|bring|hand over|build|hold)\b/i;
+  const commitments = participants.map((p) => {
+    const lines = transcript.filter((m) => m.senderId === p.id).map((m) => m.text.trim()).filter((t) => t.length > 8);
+    const chosen = lines.filter((t) => cue.test(t)).slice(-2).join(' ') || lines.slice(-1).join(' ');
+    return { party: p.name, promise: chosen || 'Shook hands in mutual good faith on the conversation above.' };
+  });
+
+  const keyTerms = [];
+  if (money.length) keyTerms.push({ label: 'Amount / Rate', value: money.join(' · ') });
+  if (splits.length) keyTerms.push({ label: 'Share / Split', value: splits.join(' · ') });
+  if (dates.length) keyTerms.push({ label: 'Timing', value: dates.join(' · ') });
+  keyTerms.push({ label: 'Messages Captured', value: `${transcript.length} utterances right before clasp` });
+
+  const last = transcript[transcript.length - 1];
+  const plainSummary = transcript.length
+    ? `${names.join(' and ')} talked openly and sealed a ${topic.toLowerCase()} with a mutual spit-shake.${last ? ` Right before clasping hands, ${last.senderName} closed with: "${last.text}"` : ''}`
+    : `${names.join(' and ')} sealed an unspoken good-faith spit-shake during the live call.`;
+
+  const deal = {
+    id: 'shake_' + Date.now().toString(36),
+    roomId: 'demo-call',
+    shookAt,
+    participants: participants.map((p) => ({ id: p.id, name: p.name, spatAt: p.spatAt, extendedAt: p.extendedAt })),
+    summary: {
+      headline: headParts.join(' '),
+      plainSummary,
+      commitments,
+      keyTerms,
+      goodFaithNote: 'Captured without fine print: just an honest shared memory of what both sides meant when they spat and shook.'
+    },
+    transcript: transcript.map((m) => ({ senderId: m.senderId, senderName: m.senderName, text: m.text, timestamp: m.timestamp }))
+  };
+  deal.sha256 = sha256Hex(canonicalize({
+    id: deal.id,
+    roomId: deal.roomId,
+    shookAt: deal.shookAt,
+    participants: deal.participants,
+    summary: deal.summary,
+    transcript: deal.transcript
+  }));
+  return deal;
+}
+
+/* --- Shared Room State --- */
+const roomState = {
+  participants: {
+    maya: { id: 'maya', name: 'Maya Lin', role: 'Party A · Designer', state: 'IDLE', spatAt: null, extendedAt: null, expiresAt: null },
+    jordan: { id: 'jordan', name: 'Jordan Vance', role: 'Party B · Counterparty', state: 'IDLE', spatAt: null, extendedAt: null, expiresAt: null }
+  },
+  messages: [],
+  deals: []
+};
+
+const SCENARIOS = {
+  design: [
+    { senderId: 'jordan', senderName: 'Jordan Vance', text: 'Hey Maya! We just need the marketing landing page + pricing page refreshed before launch.' },
+    { senderId: 'maya', senderName: 'Maya Lin', text: "Totally doable. I'll design both pages in Figma plus mobile layouts and deliver final files by December 15." },
+    { senderId: 'jordan', senderName: 'Jordan Vance', text: 'Does $4,500 flat work? I can wire $2,250 today and $2,250 when you hand off the Figma link.' },
+    { senderId: 'maya', senderName: 'Maya Lin', text: "$4,500 flat split 50/50 works great for me, and I'll include two rounds of tweaks. Let's spit-shake on it!" }
+  ],
+  guitar: [
+    { senderId: 'maya', senderName: 'Maya Lin', text: 'Just showed you the neck and fret wear on camera — original pickups, comes with the hardshell case.' },
+    { senderId: 'jordan', senderName: 'Jordan Vance', text: 'Sounds clean! Would you take $1,850 cash if I pick it up by Saturday afternoon?' },
+    { senderId: 'maya', senderName: 'Maya Lin', text: "Deal — I'll hold the Telecaster for you until Saturday at $1,850 and throw in two fresh sets of strings." },
+    { senderId: 'jordan', senderName: 'Jordan Vance', text: "Awesome, I'll bring $1,850 cash Saturday at 2pm. Hold out your hand!" }
+  ],
+  equity: [
+    { senderId: 'jordan', senderName: 'Jordan Vance', text: 'Let’s keep this super simple while we test if anyone wants this over the next 2 weeks.' },
+    { senderId: 'maya', senderName: 'Maya Lin', text: "Agreed! I'll build the full prototype & backend in 2 weeks, and you'll run customer calls and land our first 5 paying teams." },
+    { senderId: 'jordan', senderName: 'Jordan Vance', text: 'Since you are building the MVP, let’s do a 60/40 split in your favor on revenue and equity if we incorporate.' },
+    { senderId: 'maya', senderName: 'Maya Lin', text: '60/40 feels super fair and honest. Let’s spit and shake!' }
+  ],
+  sublease: [
+    { senderId: 'maya', senderName: 'Maya Lin', text: 'My place in Brooklyn is free May 1 for 2 months fully furnished while I am in Lisbon.' },
+    { senderId: 'jordan', senderName: 'Jordan Vance', text: "I'll pay $1,400/month on the 1st, water the plants, and put down a $500 refundable deposit." },
+    { senderId: 'maya', senderName: 'Maya Lin', text: "Perfect — I'll hand over the keys April 30 and return the $500 deposit the day you head out." }
+  ]
+};
+
+/* --- Build Both Side-by-Side Plugin Stations --- */
+const stationRefs = {};
+function buildStations() {
+  const root = document.getElementById('stationsRoot');
+  const order = [
+    { me: 'maya', them: 'jordan', skinYou: 'var(--skin-a)', strokeYou: 'var(--skin-a-stroke)', skinThem: 'var(--skin-b)', strokeThem: 'var(--skin-b-stroke)' },
+    { me: 'jordan', them: 'maya', skinYou: 'var(--skin-b)', strokeYou: 'var(--skin-b-stroke)', skinThem: 'var(--skin-a)', strokeThem: 'var(--skin-a-stroke)' }
+  ];
+
+  root.innerHTML = order.map((cfg) => {
+    const p = roomState.participants[cfg.me];
+    return `
+    <section class="station" id="st_${cfg.me}">
+      <div class="station-top">
+        <span><span class="live-dot"></span>${esc(p.name)} — Meeting Side-Panel</span>
+        <span style="color:var(--muted-light);font-size:11.5px;">${esc(p.role)}</span>
+      </div>
+      <div class="plugin-card">
+        <div class="p-topbar">
+          <div class="p-brand"><span>💧🤝 SpitShake</span><span class="p-pill">Meeting Plugin</span></div>
+          <span style="font-size:11.5px;color:var(--muted);">You: <strong>${esc(p.name)}</strong></span>
+        </div>
+
+        <div class="alert-banner" data-el="banner">
+          <span data-el="bannerText"></span>
+          <span data-el="bannerTimer"></span>
+        </div>
+
+        <div class="ritual-stage">
+          <div class="stage-tag them">
+            <span class="party-pill">👤 <span data-el="themName"></span></span>
+            <span class="status-chip" data-el="themChip">Resting</span>
+          </div>
+          <div class="center-pill" data-el="centerPill">Spit in your palm to start a shake</div>
+
+          <svg class="stage-svg" viewBox="0 0 400 300">
+            <circle cx="200" cy="150" r="50" fill="none" stroke="#dfd7c5" stroke-width="1.5" stroke-dasharray="5 5" />
+            <g class="hand-group them-hand" data-el="themHand">
+              <rect x="174" y="-22" width="52" height="58" rx="12" fill="#334e58" stroke="#1d1b18" stroke-width="2.5" />
+              <path d="M168,32 C164,58 158,72 146,84 C139,91 146,101 155,96 L169,84 L169,118 C169,126 179,126 180,118 L182,88 L186,125 C186,134 197,134 198,125 L199,89 L204,123 C205,131 215,131 215,122 L214,88 L220,114 C222,121 231,119 230,111 L226,76 C228,60 227,44 224,32 Z"
+                fill="${cfg.skinThem}" stroke="${cfg.strokeThem}" stroke-width="2.5" stroke-linejoin="round" />
+              <g class="palm-droplets" data-el="themDrops">
+                <circle cx="197" cy="68" r="13" fill="rgba(34,166,179,0.18)" />
+                <circle cx="194" cy="66" r="5" fill="#22a6b3" />
+                <circle cx="205" cy="72" r="3.5" fill="#38c6d4" />
+              </g>
+            </g>
+
+            <g class="hand-group you-hand" data-el="youHand" title="Click to spit or hold out hand">
+              <path d="M172,268 C169,252 168,236 171,218 L167,185 C166,177 175,175 177,182 L183,208 L182,175 C182,166 192,166 193,174 L197,207 L199,171 C200,162 211,162 211,171 L214,208 L217,178 C218,170 228,170 228,178 L227,212 L242,199 C250,194 257,204 250,211 C238,223 232,238 228,268 Z"
+                fill="${cfg.skinYou}" stroke="${cfg.strokeYou}" stroke-width="2.5" stroke-linejoin="round" />
+              <rect x="174" y="264" width="54" height="58" rx="12" fill="#0d7a6f" stroke="#1d1b18" stroke-width="2.5" />
+              <g class="palm-droplets" data-el="youDrops">
+                <circle cx="201" cy="229" r="14" fill="rgba(34,166,179,0.2)" />
+                <circle cx="198" cy="227" r="5.5" fill="#22a6b3" />
+                <circle cx="209" cy="233" r="3.6" fill="#38c6d4" />
+              </g>
+              <g class="spit-arc" data-el="spitArc">
+                <circle cx="198" cy="227" r="7" fill="#22a6b3" />
+              </g>
+            </g>
+
+            <g class="clasp-burst" data-el="burst">
+              <circle cx="200" cy="148" r="42" fill="none" stroke="#0d7a6f" stroke-width="4" />
+              <circle cx="200" cy="148" r="58" fill="none" stroke="#c25e00" stroke-width="2.5" stroke-dasharray="8 6" />
+            </g>
+          </svg>
+
+          <div class="stage-tag you">
+            <span class="party-pill">🖐️ ${esc(p.name)}</span>
+            <span class="status-chip" data-el="youChip">Dry palm</span>
+          </div>
+        </div>
+
+        <div class="controls-box">
+          <div class="step-btns">
+            <button class="ritual-btn btn-spit" data-el="spitBtn" type="button">
+              <span>💧 1. Spit in Palm</span>
+              <small data-el="spitSub">Prep your hand</small>
+            </button>
+            <button class="ritual-btn btn-extend" data-el="extendBtn" type="button" disabled>
+              <span>🤝 2. Hold Out Hand</span>
+              <small data-el="extendSub">Spit first to unlock</small>
+            </button>
+          </div>
+          <div class="cd-track" data-el="cdTrack"><div class="cd-fill" data-el="cdFill"></div></div>
+          <div class="retract-row" data-el="retractRow">
+            <span data-el="cdLabel"></span>
+            <button class="link-btn" data-el="retractBtn" type="button">Pull hand back</button>
+          </div>
+        </div>
+
+        <div class="context-box">
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">
+            <span>💬 Rolling Conversation</span>
+            <span data-el="msgCount">0 lines</span>
+          </div>
+          <div class="chat-feed" data-el="chatFeed"></div>
+          <form class="chat-form" data-el="chatForm">
+            <input class="chat-input" data-el="chatInput" type="text" placeholder="Say something as ${esc(p.name)}…" />
+            <button class="send-btn" type="submit">Say</button>
+          </form>
+        </div>
+      </div>
+    </section>`;
+  }).join('');
+
+  order.forEach(({ me, them }) => {
+    const box = document.getElementById(`st_${me}`);
+    const q = (name) => box.querySelector(`[data-el="${name}"]`);
+    const refs = {
+      me, them,
+      banner: q('banner'), bannerText: q('bannerText'), bannerTimer: q('bannerTimer'),
+      themName: q('themName'), themChip: q('themChip'), centerPill: q('centerPill'),
+      themHand: q('themHand'), themDrops: q('themDrops'),
+      youHand: q('youHand'), youDrops: q('youDrops'), spitArc: q('spitArc'), burst: q('burst'),
+      youChip: q('youChip'), spitBtn: q('spitBtn'), spitSub: q('spitSub'),
+      extendBtn: q('extendBtn'), extendSub: q('extendSub'),
+      cdTrack: q('cdTrack'), cdFill: q('cdFill'), retractRow: q('retractRow'),
+      cdLabel: q('cdLabel'), retractBtn: q('retractBtn'),
+      msgCount: q('msgCount'), chatFeed: q('chatFeed'), chatForm: q('chatForm'), chatInput: q('chatInput')
+    };
+    stationRefs[me] = refs;
+
+    refs.spitBtn.addEventListener('click', () => doSpit(me));
+    refs.extendBtn.addEventListener('click', () => doExtend(me));
+    refs.youHand.addEventListener('click', () => {
+      const st = roomState.participants[me].state;
+      if (st === 'IDLE') doSpit(me);
+      else if (st === 'SPAT') doExtend(me);
+    });
+    refs.retractBtn.addEventListener('click', () => {
+      const p = roomState.participants[me];
+      p.state = 'IDLE'; p.spatAt = null; p.extendedAt = null; p.expiresAt = null;
+      renderAll();
+    });
+    refs.chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const txt = refs.chatInput.value.trim();
+      if (!txt) return;
+      roomState.messages.push({
+        senderId: me,
+        senderName: roomState.participants[me].name,
+        text: txt,
+        timestamp: new Date().toISOString()
+      });
+      refs.chatInput.value = '';
+      renderChatAll();
+    });
+  });
+}
+
+function doSpit(userId) {
+  const p = roomState.participants[userId];
+  if (p.state === 'SHAKING') return;
+  sound.playSpit();
+  const arc = stationRefs[userId].spitArc;
+  arc.classList.remove('shoot'); void arc.offsetWidth; arc.classList.add('shoot');
+
+  p.state = 'SPAT';
+  p.spatAt = new Date().toISOString();
+  p.expiresAt = Date.now() + 30000;
+  renderAll();
+}
+
+function doExtend(userId) {
+  const p = roomState.participants[userId];
+  if (p.state !== 'SPAT') return;
+  sound.playExtend();
+
+  const now = Date.now();
+  p.state = 'EXTENDED';
+  p.extendedAt = new Date(now).toISOString();
+  p.expiresAt = now + EXTEND_TTL_MS;
+
+  const otherId = userId === 'maya' ? 'jordan' : 'maya';
+  const other = roomState.participants[otherId];
+
+  if (other.state === 'EXTENDED' && other.expiresAt > now) {
+    // MUTUAL SPIT-SHAKE!
+    const shookAt = new Date(now).toISOString();
+    p.state = 'SHAKING'; other.state = 'SHAKING';
+    p.expiresAt = null; other.expiresAt = null;
+    sound.playHandshakeSeal();
+
+    Object.values(stationRefs).forEach((r) => {
+      r.burst.classList.remove('boom'); void r.burst.offsetWidth; r.burst.classList.add('boom');
+    });
+    renderAll();
+
+    const deal = summarizeConversation([...roomState.messages], [{ ...other }, { ...p }], shookAt);
+    roomState.deals.unshift(deal);
+    document.getElementById('globalLedgerCount').textContent = String(roomState.deals.length);
+
+    setTimeout(() => {
+      p.state = 'IDLE'; p.spatAt = null; p.extendedAt = null;
+      other.state = 'IDLE'; other.spatAt = null; other.extendedAt = null;
+      renderAll();
+      openDealModal(deal);
+    }, 1450);
+    return;
+  }
+  renderAll();
+}
+
+function renderChatAll() {
+  Object.values(stationRefs).forEach((r) => {
+    r.msgCount.textContent = `${roomState.messages.length} lines`;
+    r.chatFeed.innerHTML = roomState.messages.length === 0
+      ? `<div style="color:var(--muted);font-style:italic;padding:6px 0;">Talk through what you're agreeing to, then both spit & hold out your hands!</div>`
+      : roomState.messages.map((m) => `<div class="chat-line ${m.senderId === r.me ? 'mine' : ''}"><strong>${esc(m.senderName)}:</strong> ${esc(m.text)}</div>`).join('');
+    r.chatFeed.scrollTop = r.chatFeed.scrollHeight;
+  });
+}
+
+function renderAll() {
+  const now = Date.now();
+  Object.values(roomState.participants).forEach((p) => {
+    if ((p.state === 'SPAT' || p.state === 'EXTENDED') && p.expiresAt && now >= p.expiresAt) {
+      p.state = 'IDLE'; p.spatAt = null; p.extendedAt = null; p.expiresAt = null;
+    }
+  });
+
+  Object.values(stationRefs).forEach((r) => {
+    const me = roomState.participants[r.me];
+    const them = roomState.participants[r.them];
+    r.themName.textContent = them.name;
+
+    r.youHand.className = `hand-group you-hand state-${me.state}`;
+    r.themHand.className = `hand-group them-hand state-${them.state}`;
+    r.youDrops.classList.toggle('visible', me.state !== 'IDLE');
+    r.themDrops.classList.toggle('visible', them.state !== 'IDLE');
+
+    r.youChip.className = 'status-chip' + (me.state === 'SPAT' ? ' spat' : me.state !== 'IDLE' ? ' extended' : '');
+    r.youChip.textContent = me.state === 'SPAT' ? '💧 Palm prepped' : me.state === 'EXTENDED' ? `🤝 Out (${Math.ceil((me.expiresAt - now)/1000)}s)` : me.state === 'SHAKING' ? '🤝 Shaking!' : 'Dry palm';
+
+    r.themChip.className = 'status-chip' + (them.state === 'SPAT' ? ' spat' : them.state !== 'IDLE' ? ' extended' : '');
+    r.themChip.textContent = them.state === 'SPAT' ? '💧 Spat in palm!' : them.state === 'EXTENDED' ? `🤝 Holding out (${Math.ceil((them.expiresAt - now)/1000)}s)` : them.state === 'SHAKING' ? '🤝 Shaking!' : 'Resting';
+
+    if (them.state === 'EXTENDED' && me.state !== 'EXTENDED' && me.state !== 'SHAKING') {
+      r.banner.classList.add('visible');
+      r.bannerText.textContent = me.state === 'SPAT' ? `${them.name}'s hand is out — press Hold Out Hand!` : `${them.name} spat & held out their hand!`;
+      r.bannerTimer.textContent = `${Math.ceil((them.expiresAt - now)/1000)}s`;
+    } else {
+      r.banner.classList.remove('visible');
+    }
+
+    r.centerPill.classList.toggle('shaking', me.state === 'SHAKING');
+    r.centerPill.textContent = me.state === 'SHAKING'
+      ? '💧🤝 SPIT-SHAKE! Summarizing deal…'
+      : me.state === 'EXTENDED'
+      ? `Waiting for ${them.name}… (${Math.ceil((me.expiresAt - now)/1000)}s)`
+      : me.state === 'SPAT'
+      ? 'Palm prepped! Now hold out your hand'
+      : them.state === 'EXTENDED'
+      ? `Spit & hold out your hand to meet ${them.name}!`
+      : 'Spit in your palm to start a shake';
+
+    r.spitBtn.disabled = me.state === 'EXTENDED' || me.state === 'SHAKING';
+    r.spitSub.textContent = me.state === 'SPAT' ? 'Freshly spat ✓' : 'Prep your hand';
+
+    r.extendBtn.disabled = me.state !== 'SPAT';
+    r.extendBtn.classList.toggle('waiting', me.state === 'EXTENDED');
+    r.extendSub.textContent = me.state === 'EXTENDED' ? 'Hand outstretched…' : me.state === 'SPAT' ? 'Reach into center' : 'Spit first to unlock';
+
+    if (me.state === 'EXTENDED') {
+      const rem = Math.max(0, me.expiresAt - now);
+      r.cdTrack.classList.add('active');
+      r.cdFill.style.width = `${(rem / EXTEND_TTL_MS) * 100}%`;
+      r.retractRow.classList.add('active');
+      r.cdLabel.textContent = `Hand outstretched — ${Math.ceil(rem / 1000)}s left`;
+    } else {
+      r.cdTrack.classList.remove('active');
+      r.retractRow.classList.remove('active');
+    }
+  });
+}
+
+function downloadFile(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function openDealModal(deal) {
+  const modal = document.getElementById('modalBackdrop');
+  document.getElementById('modalBadge').textContent = '💧🤝 Spit-Shake Deal Card';
+  const parties = deal.participants.map((p) => esc(p.name)).join(' × ');
+
+  document.getElementById('modalBody').innerHTML = `
+    <h2 style="margin:0 0 6px;font-size:20px;">${esc(deal.summary.headline)}</h2>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+      <strong>${parties}</strong> · ${esc(new Date(deal.shookAt).toLocaleString())} · <code>${esc(deal.id)}</code>
+    </div>
+    <div class="deal-summary-box">${esc(deal.summary.plainSummary)}</div>
+
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;">What Each Person Shook On</div>
+    <div class="grid-2">
+      ${deal.summary.commitments.map((c) => `<div class="mini-box"><strong>${esc(c.party)}</strong><div>${esc(c.promise)}</div></div>`).join('')}
+    </div>
+
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;">Key Details</div>
+    <div class="grid-2">
+      ${deal.summary.keyTerms.map((t) => `<div class="mini-box"><strong>${esc(t.label)}</strong><div>${esc(t.value)}</div></div>`).join('')}
+    </div>
+
+    <div class="hash-box">
+      <div><strong>SHA-256 Canonical Proof:</strong> ${esc(deal.sha256)}</div>
+      <div id="verifyMsg" style="margin-top:5px;color:var(--teal);font-weight:700;"></div>
+    </div>
+
+    <div class="export-row">
+      <button id="dlMd" class="exp-btn primary" type="button">⬇ Download Markdown (.md)</button>
+      <button id="dlJson" class="exp-btn" type="button">⬇ Download Signed JSON (.json)</button>
+      <button id="verifyBtn" class="exp-btn" type="button">✓ Re-Verify SHA-256</button>
+    </div>
+  `;
+
+  document.getElementById('dlMd').onclick = () => {
+    const md = `# 💧🤝 SpitShake Deal Card: ${deal.summary.headline}\n\n- **ID:** \`${deal.id}\`\n- **Sealed At:** ${deal.shookAt}\n- **SHA-256:** \`${deal.sha256}\`\n\n## Plain-English Summary\n${deal.summary.plainSummary}\n\n## What Each Person Shook On\n${deal.summary.commitments.map((c) => `- **${c.party}:** ${c.promise}`).join('\n')}\n\n## Conversation Snapshot\n${deal.transcript.map((m) => `- **${m.senderName}:** ${m.text}`).join('\n')}\n`;
+    downloadFile(`${deal.id}.md`, md, 'text/markdown;charset=utf-8');
+  };
+  document.getElementById('dlJson').onclick = () => {
+    downloadFile(`${deal.id}.json`, JSON.stringify(deal, null, 2), 'application/json;charset=utf-8');
+  };
+  document.getElementById('verifyBtn').onclick = () => {
+    const recomputed = sha256Hex(canonicalize({
+      id: deal.id, roomId: deal.roomId, shookAt: deal.shookAt,
+      participants: deal.participants, summary: deal.summary, transcript: deal.transcript
+    }));
+    const ok = recomputed === deal.sha256;
+    document.getElementById('verifyMsg').textContent = ok
+      ? '✓ Verified! Canonical SHA-256 digest matches every message and commitment.'
+      : '⚠ Digest mismatch!';
+  };
+  modal.classList.add('open');
+}
+
+function openLedgerModal() {
+  const modal = document.getElementById('modalBackdrop');
+  document.getElementById('modalBadge').textContent = `📜 Local Deal Ledger (${roomState.deals.length})`;
+  document.getElementById('modalBody').innerHTML = roomState.deals.length === 0
+    ? `<p style="color:var(--muted);">No spit-shakes sealed yet! Spit in Maya's palm & hold out her hand, then do the same on Jordan's side.</p>`
+    : roomState.deals.map((d, i) => `
+      <div class="mini-box" style="margin-bottom:8px;cursor:pointer;" data-idx="${i}">
+        <strong>${esc(d.summary.headline)}</strong>
+        <div>${esc(d.summary.plainSummary)}</div>
+      </div>`).join('');
+  document.querySelectorAll('[data-idx]').forEach((el) => {
+    el.onclick = () => openDealModal(roomState.deals[Number(el.dataset.idx)]);
+  });
+  modal.classList.add('open');
+}
+
+function openArchModal() {
+  const modal = document.getElementById('modalBackdrop');
+  document.getElementById('modalBadge').textContent = '👨‍💻 SpitShake Full-Stack Architecture';
+  document.getElementById('modalBody').innerHTML = `
+    <h2 style="margin:0 0 8px;font-size:19px;">How the Full SpitShake Plugin Works</h2>
+    <p style="font-size:13.5px;color:var(--muted);line-height:1.5;">
+      You are viewing the zero-install single-file build. The full Node.js + WebSocket repository includes native manifests and runtime bridges for <strong>Zoom Apps</strong>, <strong>Google Meet Add-ons</strong>, <strong>Discord Activities</strong>, and custom WebRTC apps:
+    </p>
+    <div class="grid-2" style="margin:12px 0;">
+      <div class="mini-box">
+        <strong>1. Ritual State Machine (server/ritualStateMachine.js)</strong>
+        Enforces <code>IDLE → SPAT (30s TTL) → EXTENDED (18s countdown) → SHAKING</code> over WebSockets so dry hands cannot shake and unanswered hands expire cleanly.
+      </div>
+      <div class="mini-box">
+        <strong>2. Host Bridge (public/js/hostBridge.js)</strong>
+        Auto-detects <code>window.zoomSdk</code>, <code>window.meet.addon</code>, Discord Activity query params, or host <code>postMessage</code> caption streams.
+      </div>
+      <div class="mini-box">
+        <strong>3. LLM + Local NLP Summarizer (server/summarizer.js)</strong>
+        Uses Gemini / OpenAI / local Ollama when configured, with an instant deterministic plain-English deal extractor fallback.
+      </div>
+      <div class="mini-box">
+        <strong>4. Canonical SHA-256 Ledger (server/ledger.js)</strong>
+        Persists atomic JSON records + printable HTML receipts with browser & server hash verification.
+      </div>
+    </div>
+    <pre class="code-block">// Drop SpitShake into any video/chat app in 4 lines:
+&lt;iframe src="https://spitshake.app/plugin?room=call-42&amp;userId=u1&amp;name=Maya"&gt;&lt;/iframe&gt;
+
+// Stream live voice captions or chat messages from host call:
+iframe.contentWindow.postMessage({
+  type: 'spitshake:host-utterance',
+  senderId: 'u1',
+  senderName: 'Maya',
+  text: "I'll deliver the Figma files by Dec 15 for $4,500."
+}, '*');</pre>
+  `;
+  modal.classList.add('open');
+}
+
+/* --- Boot --- */
+buildStations();
+roomState.messages = [...SCENARIOS.design.map((m) => ({ ...m, timestamp: new Date().toISOString() }))];
+renderChatAll();
+renderAll();
+setInterval(renderAll, 200);
+
+document.querySelectorAll('[data-scenario]').forEach((btn) => {
+  btn.onclick = () => {
+    roomState.messages = SCENARIOS[btn.dataset.scenario].map((m) => ({ ...m, timestamp: new Date().toISOString() }));
+    renderChatAll();
+  };
+});
+document.getElementById('clearChatBtn').onclick = () => { roomState.messages = []; renderChatAll(); };
+document.getElementById('muteToggleBtn').onclick = (e) => {
+  sound.muted = !sound.muted;
+  e.target.textContent = sound.muted ? '🔇 Muted' : '🔊 Sound On';
+};
+document.getElementById('openLedgerBtn').onclick = openLedgerModal;
+document.getElementById('openArchBtn').onclick = openArchModal;
+document.getElementById('closeModalBtn').onclick = () => document.getElementById('modalBackdrop').classList.remove('open');
+document.getElementById('modalBackdrop').onclick = (e) => {
+  if (e.target.id === 'modalBackdrop') e.target.classList.remove('open');
+};
+</script>
+</body>
+</html>

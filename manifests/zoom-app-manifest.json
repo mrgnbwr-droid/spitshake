@@ -1,0 +1,27 @@
+{
+  "display_information": {
+    "display_name": "SpitShake",
+    "description": "Honest human-first handshake ritual that summarizes recent call discussion when both sides spit in their digital palm and shake.",
+    "long_description": "Skip 40-page contracts for everyday good-faith deals. Spit in your digital palm, hold out your hand, and if your counterparty does the same before the countdown expires, SpitShake captures a plain-English summary and SHA-256 receipt of what you just agreed on."
+  },
+  "oauth_information": {
+    "usage": "USER_OPERATION",
+    "development_redirect_uri": "https://localhost:3847/plugin",
+    "production_redirect_uri": "https://spitshake.example.com/plugin",
+    "scopes": ["zoomapp:inmeeting"]
+  },
+  "features": {
+    "products": ["ZOOM_MEETING"],
+    "development_home_uri": "https://localhost:3847/plugin",
+    "production_home_uri": "https://spitshake.example.com/plugin",
+    "in_client_feature": {
+      "zoom_app_api": {
+        "enable": true,
+        "zoom_app_apis": ["getRunningContext", "getMeetingUUID", "getUserContext", "onMessage", "postMessage"]
+      },
+      "collaborate_mode": {
+        "enable": true
+      }
+    }
+  }
+}
