@@ -13,10 +13,13 @@
       <p>Most humans are fundamentally honest. Talk openly, spit in your digital palm, hold it out, and seal what you just agreed to.</p>
     </div>
     <div class="header-actions">
+      <button id="newLiveRoomBtn" class="pill-btn accent" type="button">
+        🤝 Start Live Handshake Room
+      </button>
       <a id="openSoloTabBtn" class="pill-btn" href="/plugin?room=studio-call&userId=jordan&name=Jordan%20Vance" target="_blank" rel="noopener">
         ↗ Pop Out Party B Tab
       </a>
-      <button id="sdkModalBtn" class="pill-btn accent" type="button">
+      <button id="sdkModalBtn" class="pill-btn" type="button">
         ⚡ Zoom / Meet / Discord Embed Guide
       </button>
     </div>
@@ -58,7 +61,8 @@
       <iframe
         id="partyAIframe"
         class="plugin-iframe"
-        src="/plugin?room=studio-call&userId=maya&name=Maya%20Lin&role=Designer"
+        src="/plugin?room=studio-call&userId=maya&name=Maya%20Lin&role=Designer&embed=1"
+        allow="microphone; clipboard-write"
         title="Maya Lin SpitShake Plugin"
       ></iframe>
     </section>
@@ -71,7 +75,8 @@
       <iframe
         id="partyBIframe"
         class="plugin-iframe"
-        src="/plugin?room=studio-call&userId=jordan&name=Jordan%20Vance&role=Founder"
+        src="/plugin?room=studio-call&userId=jordan&name=Jordan%20Vance&role=Founder&embed=1"
+        allow="microphone; clipboard-write"
         title="Jordan Vance SpitShake Plugin"
       ></iframe>
     </section>

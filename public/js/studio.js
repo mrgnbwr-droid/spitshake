@@ -56,6 +56,11 @@ document.getElementById('clearRoomBtn').addEventListener('click', async () => {
   hostToast.classList.remove('visible');
 });
 
+document.getElementById('newLiveRoomBtn')?.addEventListener('click', () => {
+  const slug = Math.random().toString(36).slice(2, 6) + '-' + Math.random().toString(36).slice(2, 6);
+  window.open(`/plugin?room=deal-${slug}`, '_blank', 'noopener');
+});
+
 document.getElementById('sdkModalBtn').addEventListener('click', () => {
   sdkBackdrop.classList.add('open');
 });

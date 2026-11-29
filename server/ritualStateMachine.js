@@ -1,13 +1,29 @@
 import crypto from 'node:crypto';
 
-export const SPIT_TTL_MS = 30_000;      // Palm stays prepped for 30s if not yet extended
-export const EXTEND_TTL_MS = 18_000;    // Outstretched hand waits 18s for counterparty
-export const MAX_BUFFER_MESSAGES = 60;  // Rolling window of recent conversation
+export const SPIT_TTL_MS = 30_000;          // Palm stays prepped for 30s if not yet extended
+export const EXTEND_TTL_MS = 18_000;        // Outstretched hand waits 18s for counterparty
+export const MESSAGE_TTL_MS = 5 * 60_000;   // Ephemeral rolling buffer: 5 minutes in memory unless sealed
+export const DEDUP_WINDOW_MS = 10_000;      // Suppress duplicate captions streamed by multiple Meet clients
+export const MAX_BUFFER_MESSAGES = 60;      // Rolling window cap
+
+function normalizeForDedup(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export class RoomManager {
-  constructor({ spitTtlMs = SPIT_TTL_MS, extendTtlMs = EXTEND_TTL_MS } = {}) {
+  constructor({
+    spitTtlMs = SPIT_TTL_MS,
+    extendTtlMs = EXTEND_TTL_MS,
+    messageTtlMs = MESSAGE_TTL_MS,
+    dedupWindowMs = DEDUP_WINDOW_MS
+  } = {}) {
     this.spitTtlMs = spitTtlMs;
     this.extendTtlMs = extendTtlMs;
+    this.messageTtlMs = messageTtlMs;
+    this.dedupWindowMs = dedupWindowMs;
     this.rooms = new Map();
   }
 
@@ -16,7 +32,7 @@ export class RoomManager {
       this.rooms.set(roomId, {
         roomId,
         participants: new Map(), // userId -> { id, name, role, state: 'IDLE'|'SPAT'|'EXTENDED'|'SHAKING', spatAt, extendedAt, expiresAt }
-        messages: [],            // rolling conversation buffer
+        messages: [],            // ephemeral rolling conversation buffer
         lastShake: null
       });
     }
@@ -50,18 +66,31 @@ export class RoomManager {
     room.participants.delete(userId);
   }
 
-  addMessage(roomId, { senderId, senderName, text, source = 'chat', timestamp = null }) {
+  addMessage(roomId, { senderId, senderName, text, source = 'chat', timestamp = null }, nowMs = Date.now()) {
     const trimmed = String(text || '').trim();
     if (!trimmed) return null;
+
+    this.pruneExpiredMessages(roomId, nowMs);
     const room = this.getOrCreateRoom(roomId);
-    this.upsertParticipant(roomId, { id: senderId, name: senderName });
+    const msgTimeMs = timestamp ? new Date(timestamp).getTime() : nowMs;
+    const normText = normalizeForDedup(trimmed);
+    const normSender = normalizeForDedup(senderName);
+
+    // Suppress duplicate live captions if multiple extension instances observe the same Google Meet speaker
+    const isDuplicate = room.messages.some((existing) => {
+      const existingMs = new Date(existing.timestamp).getTime();
+      if (Math.abs(msgTimeMs - existingMs) > this.dedupWindowMs) return false;
+      return normalizeForDedup(existing.senderName) === normSender && normalizeForDedup(existing.text) === normText;
+    });
+    if (isDuplicate) return null;
+
     const message = {
       id: `msg_${Date.now().toString(36)}_${crypto.randomBytes(2).toString('hex')}`,
-      senderId,
-      senderName,
+      senderId: senderId || `speaker_${normSender.replace(/[^a-z0-9]/g, '').slice(0, 12) || 'anon'}`,
+      senderName: senderName || 'Speaker',
       text: trimmed,
       source,
-      timestamp: timestamp || new Date().toISOString()
+      timestamp: timestamp || new Date(nowMs).toISOString()
     };
     room.messages.push(message);
     if (room.messages.length > MAX_BUFFER_MESSAGES) {
@@ -70,13 +99,25 @@ export class RoomManager {
     return message;
   }
 
+  pruneExpiredMessages(roomId, nowMs = Date.now()) {
+    const room = this.rooms.get(roomId);
+    if (!room || !this.messageTtlMs || room.messages.length === 0) return false;
+    const cutoff = nowMs - this.messageTtlMs;
+    const before = room.messages.length;
+    room.messages = room.messages.filter((m) => {
+      const ts = new Date(m.timestamp).getTime();
+      return Number.isNaN(ts) || ts >= cutoff;
+    });
+    return room.messages.length !== before;
+  }
+
   clearMessages(roomId) {
     const room = this.getOrCreateRoom(roomId);
     room.messages = [];
   }
 
   /**
-   * Prune expired SPAT or EXTENDED states based on `nowMs`.
+   * Prune expired SPAT/EXTENDED hand states AND aged-out ephemeral messages.
    * Returns true if any state changed.
    */
   sweepExpired(roomId, nowMs = Date.now()) {
@@ -91,6 +132,9 @@ export class RoomManager {
         p.expiresAt = null;
         changed = true;
       }
+    }
+    if (this.pruneExpiredMessages(roomId, nowMs)) {
+      changed = true;
     }
     return changed;
   }
@@ -206,6 +250,7 @@ export class RoomManager {
     return {
       roomId: room.roomId,
       serverNow: nowMs,
+      messageTtlMs: this.messageTtlMs,
       participants: [...room.participants.values()].map((p) => ({
         ...p,
         remainingMs: p.expiresAt ? Math.max(0, p.expiresAt - nowMs) : 0

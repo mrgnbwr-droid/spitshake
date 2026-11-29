@@ -265,8 +265,9 @@ export function createSpitShakeServer({ ledgerPath } = {}) {
       }
 
       if (type === 'chat:send') {
+        const isCaption = msg.source === 'meet-caption' || msg.source === 'host-caption';
         const saved = rooms.addMessage(joinedRoomId, {
-          senderId: joinedUserId,
+          senderId: isCaption ? (msg.senderId || null) : joinedUserId,
           senderName: msg.senderName || 'Participant',
           text: msg.text,
           source: msg.source || 'chat'

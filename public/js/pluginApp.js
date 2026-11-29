@@ -1,5 +1,6 @@
 import { SoundEngine } from './soundEngine.js';
 import { initHostBridge } from './hostBridge.js';
+import { VoiceCapture } from './voiceCapture.js';
 
 const EXTEND_MAX_MS = 18_000;
 const LOCAL_LEDGER_KEY = 'spitshake.localLedger.v1';
@@ -8,6 +9,7 @@ const sound = new SoundEngine();
 
 const els = {
   platformBadge: document.getElementById('platformBadge'),
+  inviteBtn: document.getElementById('inviteBtn'),
   muteBtn: document.getElementById('muteBtn'),
   ledgerBtn: document.getElementById('ledgerBtn'),
   ledgerCount: document.getElementById('ledgerCount'),
@@ -36,10 +38,18 @@ const els = {
   retractRow: document.getElementById('retractRow'),
   countdownLabel: document.getElementById('countdownLabel'),
   retractBtn: document.getElementById('retractBtn'),
+  voiceBtn: document.getElementById('voiceBtn'),
+  voiceInterimBar: document.getElementById('voiceInterimBar'),
+  voiceStatusNote: document.getElementById('voiceStatusNote'),
   msgCountLabel: document.getElementById('msgCountLabel'),
   chatFeed: document.getElementById('chatFeed'),
   chatForm: document.getElementById('chatForm'),
   chatInput: document.getElementById('chatInput'),
+  joinOverlay: document.getElementById('joinOverlay'),
+  joinRoomLabel: document.getElementById('joinRoomLabel'),
+  joinForm: document.getElementById('joinForm'),
+  joinNameInput: document.getElementById('joinNameInput'),
+  copyToast: document.getElementById('copyToast'),
   drawerBackdrop: document.getElementById('drawerBackdrop'),
   drawerBadge: document.getElementById('drawerBadge'),
   closeDrawerBtn: document.getElementById('closeDrawerBtn'),
@@ -49,10 +59,12 @@ const els = {
 const state = {
   ctx: null,
   ws: null,
+  voice: null,
   serverClockOffsetMs: 0,
   room: { participants: [], messages: [] },
   deals: [],
-  lastTickSecond: null
+  lastTickSecond: null,
+  toastTimer: null
 };
 
 function esc(str) {
@@ -61,6 +73,13 @@ function esc(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function showToast(text, durationMs = 2600) {
+  els.copyToast.textContent = text;
+  els.copyToast.classList.add('show');
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => els.copyToast.classList.remove('show'), durationMs);
 }
 
 function loadLocalDeals() {
@@ -109,7 +128,6 @@ function getMe() {
 function getCounterparty() {
   const others = state.room.participants.filter((p) => p.id !== state.ctx.userId);
   if (others.length === 0) return null;
-  // Prioritize someone who is SHAKING, EXTENDED, or SPAT
   const rank = { SHAKING: 4, EXTENDED: 3, SPAT: 2, IDLE: 1 };
   return others.sort((a, b) => (rank[b.state] || 0) - (rank[a.state] || 0))[0];
 }
@@ -156,9 +174,9 @@ function renderStage() {
   // --- Render Counterparty Hand ---
   els.themHandGroup.classList.remove('state-IDLE', 'state-SPAT', 'state-EXTENDED', 'state-SHAKING');
   if (!them) {
-    els.themName.textContent = 'Waiting for counterparty…';
+    els.themName.textContent = 'Tap 🔗 Invite to bring counterparty';
     els.themStatusChip.className = 'status-chip';
-    els.themStatusChip.textContent = 'Not in room';
+    els.themStatusChip.textContent = 'Waiting';
     els.themDroplets.classList.remove('visible');
     els.counterpartyBanner.classList.remove('visible');
   } else {
@@ -184,7 +202,6 @@ function renderStage() {
       els.themStatusChip.textContent = 'Resting';
     }
 
-    // Banner if counterparty is holding out hand and you haven't matched yet
     if (them.state === 'EXTENDED' && me.state !== 'EXTENDED' && me.state !== 'SHAKING') {
       const sec = them.expiresAt ? Math.max(0, Math.ceil((them.expiresAt - nowServer) / 1000)) : 0;
       els.counterpartyBanner.classList.add('visible');
@@ -274,22 +291,25 @@ function renderChat() {
   const msgs = state.room.messages || [];
   els.msgCountLabel.textContent = `${msgs.length} line${msgs.length === 1 ? '' : 's'}`;
   if (msgs.length === 0) {
-    els.chatFeed.innerHTML = `<div class="chat-empty">Talk through what you're agreeing to — when you both spit and hold out your hands, SpitShake summarizes it.</div>`;
+    els.chatFeed.innerHTML = `<div class="chat-empty">Talk out loud (tap 🎙️ Listen) or type what you're agreeing to — when you both spit &amp; shake, SpitShake summarizes it.</div>`;
     return;
   }
   els.chatFeed.innerHTML = msgs
     .slice(-20)
     .map((m) => {
       const mine = m.senderId === state.ctx.userId;
-      return `<div class="chat-line ${mine ? 'mine' : ''}"><strong>${esc(m.senderName)}:</strong> ${esc(m.text)}</div>`;
+      const badge =
+        m.source === 'voice'
+          ? '<span class="source-tag">🎙️</span>'
+          : m.source === 'meet-caption' || m.source === 'host-caption'
+          ? '<span class="source-tag">CC</span>'
+          : '';
+      return `<div class="chat-line ${mine ? 'mine' : ''}">${badge}<strong>${esc(m.senderName)}:</strong> ${esc(m.text)}</div>`;
     })
     .join('');
   els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
 }
 
-/**
- * Canonical serializer matching server/summarizer.js for client-side Web Crypto SHA-256 verification.
- */
 function canonicalize(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return '[' + value.map(canonicalize).join(',') + ']';
@@ -344,6 +364,7 @@ function buildMarkdownReceipt(deal) {
     `- **Between:** ${parties}`,
     `- **Room:** \`${deal.roomId}\``,
     `- **Sealed At:** ${deal.shookAt}`,
+    `- **Summary Engine:** ${deal.summary.engine || 'spitshake-local-nlp'}`,
     `- **SHA-256 Proof:** \`${deal.sha256}\``,
     ``,
     `## Plain-English Summary`,
@@ -521,12 +542,29 @@ function connectWebSocket() {
       renderStage();
       renderChat();
     } else if (msg.type === 'ritual:event') {
-      if (msg.action === 'extend' && msg.actorId !== state.ctx.userId) {
-        sound.playCounterpartyWaiting();
+      if (msg.actorId !== state.ctx.userId) {
+        if (msg.action === 'extend') {
+          sound.playCounterpartyWaiting();
+          state.ctx.notifyHostRitualAlert({
+            action: 'extend',
+            actorName: msg.actorName,
+            expiresAt: msg.expiresAt
+          });
+        } else if (msg.action === 'spit') {
+          state.ctx.notifyHostRitualAlert({
+            action: 'spit',
+            actorName: msg.actorName
+          });
+        } else if (msg.action === 'retract') {
+          state.ctx.notifyHostRitualAlert({ action: 'clear' });
+        }
       }
+    } else if (msg.type === 'ritual:expired') {
+      state.ctx.notifyHostRitualAlert({ action: 'clear' });
     } else if (msg.type === 'ritual:shaking') {
       sound.playHandshakeSeal();
       triggerClaspBurstAnimation();
+      state.ctx.notifyHostRitualAlert({ action: 'clear' });
     } else if (msg.type === 'handshake:complete' && msg.deal) {
       saveDealLocally(msg.deal);
       await refreshLedger();
@@ -557,31 +595,105 @@ function performExtend() {
   });
 }
 
+async function copyInviteLink() {
+  const url = state.ctx.buildInviteUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('🔗 Invite link copied! Paste in Zoom, Meet, or Slack.');
+  } catch {
+    window.prompt('Copy this invite link for your counterparty:', url);
+  }
+}
+
+function setupVoiceCapture() {
+  const voice = new VoiceCapture({
+    onFinalTranscript: (transcript) => {
+      sendWs({
+        type: 'chat:send',
+        senderName: state.ctx.userName,
+        text: transcript,
+        source: 'voice'
+      });
+    },
+    onInterimTranscript: (interim) => {
+      if (interim) {
+        els.voiceInterimBar.textContent = `🎙️ "${interim}"`;
+        els.voiceInterimBar.classList.add('active');
+      } else {
+        els.voiceInterimBar.textContent = '';
+        els.voiceInterimBar.classList.remove('active');
+      }
+    },
+    onStatusChange: ({ listening, error }) => {
+      els.voiceBtn.classList.toggle('listening', listening);
+      els.voiceBtn.textContent = listening ? '🔴 Listening' : '🎙️ Listen';
+      els.voiceStatusNote.textContent = error || (listening ? 'Mic active' : '');
+      if (error) showToast(error, 3400);
+    }
+  });
+
+  if (!voice.supported) {
+    els.voiceBtn.title = 'Live voice capture requires Chrome, Edge, or Safari';
+    els.voiceBtn.style.opacity = '0.55';
+  }
+
+  els.voiceBtn.addEventListener('click', () => {
+    voice.toggle();
+  });
+
+  state.voice = voice;
+}
+
 async function boot() {
   const ctx = await initHostBridge({
     onHostUtterance: ({ senderId, senderName, text, source }) => {
-      if (senderId === state.ctx?.userId) {
-        sendWs({ type: 'chat:send', senderName, text, source });
-      }
+      const cleaned = String(text || '').trim();
+      if (!cleaned) return;
+      sendWs({
+        type: 'chat:send',
+        senderId: senderId || null,
+        senderName: senderName || state.ctx?.userName || 'Speaker',
+        text: cleaned,
+        source: source || 'host-caption'
+      });
     }
   });
   state.ctx = ctx;
 
   const platformNames = {
+    'meet-extension': 'Google Meet',
     'zoom-app': 'Zoom App',
     'google-meet': 'Meet Add-on',
     'discord-activity': 'Discord',
-    'web-iframe': 'Live Plugin'
+    'web-iframe': 'Live Room'
   };
   els.platformBadge.textContent = platformNames[ctx.platform] || 'Plugin';
   els.roomLabel.textContent = ctx.roomId;
   els.nameInput.value = ctx.userName;
 
+  // Quick 1-second join prompt if opened via a shared invite link without a saved name
+  if (ctx.needsNamePrompt) {
+    els.joinRoomLabel.textContent = ctx.roomId;
+    els.joinOverlay.classList.add('open');
+    setTimeout(() => els.joinNameInput.focus(), 60);
+    els.joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = els.joinNameInput.value.trim();
+      if (!val) return;
+      state.ctx.userName = val;
+      els.nameInput.value = val;
+      localStorage.setItem('spitshake.userName', val);
+      els.joinOverlay.classList.remove('open');
+      sendWs({ type: 'user:rename', userName: val, role: state.ctx.role });
+      showToast(`👋 Joined as ${val}`);
+    });
+  }
+
   // Wire controls
+  els.inviteBtn.addEventListener('click', copyInviteLink);
   els.spitBtn.addEventListener('click', performSpit);
   els.extendBtn.addEventListener('click', performExtend);
 
-  // Clicking directly on your illustrated open palm progresses the ritual naturally!
   els.youHandGroup.addEventListener('click', () => {
     const me = getMe();
     if (me.state === 'IDLE') performSpit();
@@ -596,7 +708,9 @@ async function boot() {
     const val = els.nameInput.value.trim();
     if (!val) return;
     state.ctx.userName = val;
-    localStorage.setItem('spitshake.userName', val);
+    if (!state.ctx.hasExplicitName) {
+      localStorage.setItem('spitshake.userName', val);
+    }
     sendWs({ type: 'user:rename', userName: val, role: state.ctx.role });
   });
 
@@ -626,10 +740,10 @@ async function boot() {
     els.chatInput.value = '';
   });
 
+  setupVoiceCapture();
   await refreshLedger();
   connectWebSocket();
 
-  // Smooth 200ms local UI countdown ticker
   setInterval(renderStage, 200);
 }
 

@@ -1,23 +1,44 @@
 /**
  * Universal Host Platform Adapter for SpitShake.
- * Bridges Zoom Apps SDK, Google Meet Add-ons SDK, Discord Activity SDK, and Web Iframe postMessage hosts.
+ * Bridges Zoom Apps SDK, Google Meet Add-ons SDK, Google Meet Chrome Extension,
+ * Discord Activity SDK, and Web Iframe postMessage hosts.
  */
 export async function initHostBridge({ onHostUtterance } = {}) {
   const params = new URLSearchParams(window.location.search);
 
   let platform = 'web-iframe';
-  let roomId = params.get('room') || params.get('instance_id') || 'demo-call';
+  let roomId = params.get('room') || params.get('instance_id') || '';
   let userId = params.get('userId') || sessionStorage.getItem('spitshake.userId');
-  let userName = params.get('name') || localStorage.getItem('spitshake.userName') || '';
+  const explicitName = params.get('name');
+  const savedName = localStorage.getItem('spitshake.userName') || '';
+  let userName = explicitName || savedName;
   let role = params.get('role') || 'Participant';
+  const isEmbedded = params.get('embed') === '1' || window.parent !== window;
+
+  if (!roomId) {
+    // Generate a fresh shareable room slug if opened bare at /plugin
+    const slug = Math.random().toString(36).slice(2, 6) + '-' + Math.random().toString(36).slice(2, 6);
+    roomId = `deal-${slug}`;
+    try {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('room', roomId);
+      window.history.replaceState({}, '', nextUrl.toString());
+    } catch {
+      // Ignore history restrictions in sandboxed iframes
+    }
+  }
 
   if (!userId) {
     userId = `u_${Math.random().toString(36).slice(2, 9)}`;
     sessionStorage.setItem('spitshake.userId', userId);
   }
 
-  // 1. Zoom Apps SDK Detection
-  if (window.zoomSdk && typeof window.zoomSdk.config === 'function') {
+  // 1. Google Meet Chrome Extension Host
+  if (params.get('host') === 'google-meet') {
+    platform = 'meet-extension';
+  }
+  // 2. Zoom Apps SDK Detection
+  else if (window.zoomSdk && typeof window.zoomSdk.config === 'function') {
     platform = 'zoom-app';
     try {
       await window.zoomSdk.config({
@@ -39,7 +60,7 @@ export async function initHostBridge({ onHostUtterance } = {}) {
       console.warn('[SpitShake] Zoom SDK fallback:', err);
     }
   }
-  // 2. Google Meet Add-ons SDK Detection
+  // 3. Google Meet Add-ons SDK Detection
   else if (window.meet?.addon?.createAddonSession) {
     platform = 'google-meet';
     try {
@@ -55,23 +76,26 @@ export async function initHostBridge({ onHostUtterance } = {}) {
       console.warn('[SpitShake] Google Meet SDK fallback:', err);
     }
   }
-  // 3. Discord Embedded App (Activity) Detection
+  // 4. Discord Embedded App (Activity) Detection
   else if (params.has('instance_id') && params.has('channel_id')) {
     platform = 'discord-activity';
     roomId = `discord_${params.get('instance_id')}`;
   }
 
+  // Prompt user for a real display name when opening a standalone invite link without ?name=
+  const needsNamePrompt = !explicitName && !isEmbedded && !savedName;
+
   if (!userName) {
     userName = `Guest ${userId.slice(-3).toUpperCase()}`;
   }
 
-  // Listen to host window postMessage events (e.g., meeting captions / chat integration)
+  // Listen to host window postMessage events (e.g., Google Meet live captions or host chat)
   window.addEventListener('message', (event) => {
     const data = event.data;
     if (!data || typeof data !== 'object') return;
     if (data.type === 'spitshake:host-utterance' && typeof onHostUtterance === 'function') {
       onHostUtterance({
-        senderId: data.senderId || userId,
+        senderId: data.senderId || null,
         senderName: data.senderName || userName,
         text: data.text,
         source: data.source || 'host-caption'
@@ -93,12 +117,37 @@ export async function initHostBridge({ onHostUtterance } = {}) {
     }
   }
 
+  function notifyHostRitualAlert(detail) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'spitshake:ritual-alert',
+          platform,
+          roomId,
+          ...detail
+        },
+        '*'
+      );
+    }
+  }
+
+  function buildInviteUrl() {
+    const invite = new URL('/plugin', window.location.origin);
+    invite.searchParams.set('room', roomId);
+    return invite.toString();
+  }
+
   return {
     platform,
     roomId,
     userId,
     userName,
     role,
-    notifyHostDealSealed
+    isEmbedded,
+    needsNamePrompt,
+    hasExplicitName: Boolean(explicitName),
+    notifyHostDealSealed,
+    notifyHostRitualAlert,
+    buildInviteUrl
   };
 }

@@ -15,11 +15,14 @@
         <span id="platformBadge" class="platform-pill">Plugin</span>
       </div>
       <div class="top-actions">
+        <button id="inviteBtn" class="icon-btn" type="button" title="Copy Shareable Room Invite Link">
+          🔗 Invite
+        </button>
         <button id="muteBtn" class="icon-btn" type="button" title="Toggle Tactile Sound Effects">
           🔊
         </button>
         <button id="ledgerBtn" class="icon-btn" type="button" title="Open Local Deal Ledger">
-          📜 Ledger <span id="ledgerCount">(0)</span>
+          📜 <span id="ledgerCount">(0)</span>
         </button>
       </div>
     </header>
@@ -163,18 +166,43 @@
     <!-- Rolling Conversation Context -->
     <section class="context-card" aria-label="Recent Conversation Window">
       <div class="context-header">
-        <span>💬 Rolling Conversation Before Shake</span>
-        <span id="msgCountLabel">0 lines</span>
+        <span>💬 Rolling Conversation</span>
+        <div class="context-tools">
+          <button id="voiceBtn" class="voice-btn" type="button" title="Stream live speech into the ephemeral 5-minute buffer">
+            🎙️ Listen
+          </button>
+          <span id="msgCountLabel">0 lines</span>
+        </div>
       </div>
+      <div id="voiceInterimBar" class="voice-interim" aria-live="polite"></div>
       <div id="chatFeed" class="chat-feed">
-        <div class="chat-empty">Talk through what you're agreeing to — when you both spit and hold out your hands, SpitShake summarizes it.</div>
+        <div class="chat-empty">Talk out loud (tap 🎙️ Listen) or type what you're agreeing to — when you both spit &amp; shake, SpitShake summarizes it.</div>
+      </div>
+      <div class="privacy-note">
+        <span>🔒 Ephemeral: auto-clears after 5 min unless you both shake</span>
+        <span id="voiceStatusNote"></span>
       </div>
       <form id="chatForm" class="chat-form">
-        <input id="chatInput" class="chat-input" type="text" placeholder="Say what you're shaking on…" autocomplete="off" />
+        <input id="chatInput" class="chat-input" type="text" placeholder="Type or tap 🎙️ Listen to speak…" autocomplete="off" />
         <button class="send-btn" type="submit">Say</button>
       </form>
     </section>
   </main>
+
+  <!-- Quick 1-Second Join Prompt for Invite Links -->
+  <div id="joinOverlay" class="join-overlay" role="dialog" aria-modal="true" aria-labelledby="joinHeading">
+    <div class="join-card">
+      <h2 id="joinHeading">💧🤝 Join Spit-Shake Room</h2>
+      <p>Enter your name so your counterparty sees who's holding out their hand in room <strong id="joinRoomLabel"></strong>.</p>
+      <form id="joinForm" class="join-form">
+        <input id="joinNameInput" class="join-input" type="text" maxlength="28" placeholder="Your name (e.g., Morgan)" required autocomplete="name" />
+        <button class="join-submit" type="submit">Enter Handshake Room →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Inline Toast Notification -->
+  <div id="copyToast" class="copy-toast" role="status" aria-live="polite"></div>
 
   <!-- Deal Card & Ledger Drawer Modal -->
   <div id="drawerBackdrop" class="drawer-backdrop" role="dialog" aria-modal="true">

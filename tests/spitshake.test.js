@@ -34,6 +34,35 @@ test('RoomManager enforces spitting in palm before holding out hand and expires 
   assert.equal(bobExt.matched, false, 'Expired hand must not falsely match');
 });
 
+test('RoomManager prunes ephemeral rolling messages after TTL and deduplicates multi-client captions', () => {
+  const mgr = new RoomManager({ messageTtlMs: 60_000, dedupWindowMs: 10_000 });
+  const t0 = 1_700_000_000_000;
+
+  const first = mgr.addMessage(
+    'meet-abc-defg-hij',
+    { senderName: 'Maya', text: "I'll send the revised deck by Friday.", source: 'meet-caption', timestamp: new Date(t0).toISOString() },
+    t0
+  );
+  assert.ok(first);
+
+  // Second Chrome Extension client in same Google Meet observes identical caption 1.2s later -> suppressed!
+  const dup = mgr.addMessage(
+    'meet-abc-defg-hij',
+    { senderName: 'maya', text: "I'll send the revised deck by Friday. ", source: 'meet-caption', timestamp: new Date(t0 + 1200).toISOString() },
+    t0 + 1200
+  );
+  assert.equal(dup, null, 'Duplicate Meet caption within dedup window must be ignored');
+
+  // Captions should NOT create phantom participants on the hand stage
+  const snap1 = mgr.serializeRoom('meet-abc-defg-hij', t0 + 2000);
+  assert.equal(snap1.messages.length, 1);
+  assert.equal(snap1.participants.length, 0);
+
+  // Advance past 60s ephemeral TTL -> old unsealed utterance auto-purges from RAM
+  const snap2 = mgr.serializeRoom('meet-abc-defg-hij', t0 + 65_000);
+  assert.equal(snap2.messages.length, 0, 'Unsealed ephemeral messages should expire after TTL');
+});
+
 test('Summarizer creates plain-English deal card and verifies canonical SHA-256 integrity', async () => {
   const shookAt = '2026-11-18T01:25:00.000Z';
   const deal = await createDealCard({
