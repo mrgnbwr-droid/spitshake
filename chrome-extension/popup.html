@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SpitShake for Google Meet</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="popup">
+    <header class="head">
+      <h1>💧🤝 SpitShake</h1>
+      <span class="badge">Google Meet</span>
+    </header>
+
+    <p class="sub">
+      Automatically syncs your Google Meet room and streams closed captions (CC) into SpitShake's ephemeral 5-minute buffer.
+    </p>
+
+    <label class="field">
+      <span>SpitShake Server URL (Railway or Local)</span>
+      <input id="serverUrl" type="url" placeholder="https://spitshake-production-xxxx.up.railway.app" />
+    </label>
+
+    <label class="field">
+      <span>Default Display Name <em>(optional — auto-detects from Meet)</em></span>
+      <input id="displayName" type="text" maxlength="28" placeholder="Morgan" />
+    </label>
+
+    <label class="toggle-row">
+      <input id="autoCaptions" type="checkbox" checked />
+      <span>Auto-stream Google Meet Captions (CC)</span>
+    </label>
+
+    <div class="btn-row">
+      <button id="saveBtn" class="btn primary" type="button">Save Settings</button>
+      <button id="testBtn" class="btn" type="button">Test Server</button>
+    </div>
+
+    <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+
+    <footer class="foot">
+      Open any <code>meet.google.com</code> call and click the floating <strong>💧🤝 SpitShake</strong> button in the bottom-right.
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

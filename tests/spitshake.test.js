@@ -7,6 +7,10 @@ import { WebSocket } from 'ws';
 import { RoomManager } from '../server/ritualStateMachine.js';
 import { createDealCard, verifyDealCard } from '../server/summarizer.js';
 import { createSpitShakeServer } from '../server/index.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const meetScraper = require('../chrome-extension/captionScraper.js');
 
 test('RoomManager enforces spitting in palm before holding out hand and expires outstretched hands', () => {
   const mgr = new RoomManager({ spitTtlMs: 5000, extendTtlMs: 3000 });
@@ -173,4 +177,49 @@ test('End-to-end WebSocket mutual spit-shake saves verified deal card and serves
   wss.close();
   await new Promise((resolve) => server.close(resolve));
   await fs.rm(tmpDir, { recursive: true, force: true });
+});
+
+test('Google Meet Chrome Extension manifest, assets, URL parsing, and CaptionStabilizer work cleanly', async () => {
+  const extDir = path.resolve('chrome-extension');
+  const manifest = JSON.parse(await fs.readFile(path.join(extDir, 'manifest.json'), 'utf8'));
+
+  assert.equal(manifest.manifest_version, 3);
+  for (const iconRel of Object.values(manifest.icons)) {
+    const stat = await fs.stat(path.join(extDir, iconRel));
+    assert.ok(stat.size > 0, `Icon ${iconRel} should exist and be non-empty`);
+  }
+  for (const cs of manifest.content_scripts) {
+    for (const f of [...(cs.js || []), ...(cs.css || [])]) {
+      const stat = await fs.stat(path.join(extDir, f));
+      assert.ok(stat.size > 0, `Content script asset ${f} should exist`);
+    }
+  }
+  await fs.stat(path.join(extDir, manifest.action.default_popup));
+
+  // Meeting code extraction
+  assert.equal(meetScraper.extractMeetingCode('/abc-defg-hij'), 'abc-defg-hij');
+  assert.equal(meetScraper.extractMeetingCode('/XYZ-mnop-QRS/'), 'xyz-mnop-qrs');
+  assert.equal(meetScraper.extractMeetingCode('/'), null);
+  assert.equal(meetScraper.extractMeetingCode('/landing'), null);
+
+  // CaptionStabilizer coalesces incremental words into one clean finalized utterance
+  const emitted = [];
+  const stab = new meetScraper.CaptionStabilizer({
+    settleMs: 40,
+    onEmit: (u) => emitted.push(u)
+  });
+  stab.ingest('Jordan', "I'll");
+  stab.ingest('Jordan', "I'll wire");
+  stab.ingest('Jordan', "I'll wire $1,500 by Friday.");
+  await new Promise((r) => setTimeout(r, 90));
+
+  // Re-render of identical caption should be suppressed
+  stab.ingest('Jordan', "I'll wire $1,500 by Friday.");
+  await new Promise((r) => setTimeout(r, 90));
+
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0].senderName, 'Jordan');
+  assert.equal(emitted[0].text, "I'll wire $1,500 by Friday.");
+  assert.equal(emitted[0].source, 'meet-caption');
+  stab.destroy();
 });

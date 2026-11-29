@@ -1,0 +1,143 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 340px;
+  background: #f8f5ec;
+  color: #1d1b18;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  font-size: 13px;
+}
+
+.popup {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.head h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: #e0f5f1;
+  color: #0d7a6f;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.sub {
+  margin: 0;
+  font-size: 12px;
+  color: #5d574e;
+  line-height: 1.45;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field span {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.field em {
+  font-weight: 400;
+  color: #6c665c;
+  font-style: normal;
+}
+
+.field input {
+  border: 2px solid #2b2823;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  background: #ffffff;
+  color: #1d1b18;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn {
+  border: 2px solid #2b2823;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: #f3ede0;
+  color: #1d1b18;
+  box-shadow: 0 3px 0 #2b2823;
+}
+
+.btn.primary {
+  background: #0d7a6f;
+  color: #ffffff;
+}
+
+.btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.status-box {
+  display: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+}
+
+.status-box.ok {
+  display: block;
+  background: #e0f5f1;
+  color: #065f56;
+  border-color: #0d7a6f;
+}
+
+.status-box.err {
+  display: block;
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #dc2626;
+}
+
+.foot {
+  font-size: 11.5px;
+  color: #6c665c;
+  border-top: 1px dashed #dfd7c5;
+  padding-top: 9px;
+  line-height: 1.4;
+}
