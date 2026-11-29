@@ -7,10 +7,9 @@ import { WebSocket } from 'ws';
 import { RoomManager } from '../server/ritualStateMachine.js';
 import { createDealCard, verifyDealCard } from '../server/summarizer.js';
 import { createSpitShakeServer } from '../server/index.js';
-import { createRequire } from 'node:module';
+import '../chrome-extension/captionScraper.js';
 
-const require = createRequire(import.meta.url);
-const meetScraper = require('../chrome-extension/captionScraper.js');
+const meetScraper = globalThis.SpitShakeMeet;
 
 test('RoomManager enforces spitting in palm before holding out hand and expires outstretched hands', () => {
   const mgr = new RoomManager({ spitTtlMs: 5000, extendTtlMs: 3000 });
